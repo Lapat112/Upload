@@ -1,10 +1,8 @@
-
 import os
-import json
-import httpx
-import uvicorn
-
 from contextlib import asynccontextmanager
+import uvicorn
+import mysql.connector
+from mysql.connector import pooling
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -15,13 +13,31 @@ from psycopg_pool import ConnectionPool
 load_dotenv()
 
 
+# ==============================
 # PostgreSQL Connection
+# ==============================
 conninfo = (
     f"host={os.getenv('DB_HOST')} "
     f"port={os.getenv('DB_PORT')} "
     f"dbname={os.getenv('DB_NAME')} "
     f"user={os.getenv('DB_USER')} "
     f"password={os.getenv('DB_PASSWORD')}"
+)
+
+
+
+# ==============================
+# MySQL Connection Pool
+# ==============================
+
+mysql_pool = pooling.MySQLConnectionPool(
+    pool_name="warehouse_pool",
+    pool_size=5,
+    host=os.getenv("MYSQL_HOST"),
+    port=int(os.getenv("MYSQL_PORT", 3306)),
+    user=os.getenv("MYSQL_USER"),
+    password=os.getenv("MYSQL_PASSWORD"),
+    database=os.getenv("MYSQL_DATABASE")
 )
 
 pool = ConnectionPool(conninfo, open=False)
@@ -48,7 +64,7 @@ app.add_middleware(
 )
 
 
-# CV Data Model
+# CV Data Model CarrerHub
 class UploadData(BaseModel):
     FullName: str
     Profes: str
@@ -70,6 +86,10 @@ def home():
         "message": "This API is running on port 9509"
     }
 
+
+# ==============================
+# CareerHub 
+# ==============================
 
 # Analyze CV with Ollama
 @app.post("/AI/AnalyzeCV")
@@ -149,11 +169,10 @@ async def AnalyzeCV(data: UploadData):
             detail=f"Invalid AI Response: {str(e)}"
         )
 
+# ==============================
+# CareerHub END
+# ==============================
+
 
 # Run Server
-if __name__ == "__main__":
-    uvicorn.run(
-        app,
-        host="localhost",
-        port=9509
-    )
+if __name__ == "__main__": uvicorn.run( app,host="localhost", port=9509 )
