@@ -9,6 +9,7 @@ from psycopg_pool import ConnectionPool
 from fastapi import Request
 from fastapi import HTTPException
 from mysql.connector import pooling
+from WarehouseManager.validation.Upload import router as product_router
 
 load_dotenv()
 receivedData = None
@@ -110,38 +111,46 @@ async def getinput(req: Request):
 
 
 
+
+
+
+import requests
+
 def Uploadtest(data):
     try:
-        # แก้ตรงนี้: ดึง RawData จากข้อมูลที่ getinput รับมา
         data = data["RawData"]
-
         with pool.connection() as conn:
             with conn.cursor() as cur:
-
+                # Insert CV
                 cur.execute(
-                    ''' INSERT INTO public."CV"("FullName", "Profes", "Email", "address", "Phon", "Bio")
-                    VALUES (%s, %s, %s, %s, %s, %s)
-                    RETURNING "Id"
+                    '''
+                    INSERT INTO public."CV"("FullName", "Profes", "Email", "Phon", "Bio")
+                    VALUES (%s, %s, %s, %s, %s)
+                    RETURNING "Id", "public_CV_id"
                     ''',
                     (
                         data["FullName"],
                         data["Profes"],
                         data["Email"],
-                        data["address"],
                         data["Phon"],
                         data["Bio"]
                     )
                 )
-
-                newId = cur.fetchone()[0]
-
+                # Get Id and UUID
+                newId, cvUuid = cur.fetchone()
+                # Update Img with UUID
+                cur.execute('''UPDATE public."CV" SET "Img" = %s WHERE "public_CV_id" = %s''',
+                    (str(cvUuid), cvUuid)
+                )
+                # Insert SearchforPersonnel
                 cur.execute(
-                    ''' INSERT INTO public."SearchforPersonnel"("jobName", "jobType", "salary",
-                    "jobSkill", "Usercreate", "Cvlink")
-                    VALUES (%s, %s, %s, %s, %s, %s)
+                    '''
+                    INSERT INTO public."SearchforPersonnel"("jobName", "address", "jobType", "salary", "jobSkill", "Usercreate", "Cvlink")
+                    VALUES (%s, %s, %s, %s, %s, %s, %s)
                     ''',
                     (
-                        data["jobName"], 
+                        data["jobName"],
+                        data["address"],
                         data["jobType"],
                         data["salary"],
                         data["jobSkill"],
@@ -149,11 +158,29 @@ def Uploadtest(data):
                         newId
                     )
                 )
+            conn.commit()
 
-        return {"message": "เพิ่มข้อมูลสำเร็จ", "CvId": newId}
+        # Send Img UUID to Image API
+        response = requests.post("http://localhost:9800/GetImg",
+            json={ "Img": str(cvUuid)}
+            )
+        print("GetImg Status:", response.status_code)
+        print("GetImg Response:", response.text)
+
+        return {
+            "message": "เพิ่มข้อมูลสำเร็จ",
+            "CvId": str(newId),
+            "CvUuid": str(cvUuid),
+            "Img": str(cvUuid)
+        }
     except Exception as error:
         print("ERROR:", error)
-        raise HTTPException(status_code=500, detail="เพิ่มข้อมูลไม่สำเร็จ")
+        raise HTTPException(
+            status_code=500,
+            detail="เพิ่มข้อมูลไม่สำเร็จ"
+        )
+
+
 
 
 # ==============================
@@ -166,63 +193,7 @@ def Uploadtest(data):
 # WarehouseManager
 # ==============================
 
-class Product(BaseModel):
-    Name: str
-    Remaining: int
-    Price: float
-
-
-
-
-
-
-@app.post("/AddProduct")
-async def add_product(data: Product):
-    conn = None
-    cursor = None
-
-    try:
-        conn = mysql_pool.get_connection()
-        cursor = conn.cursor(dictionary=True)
-
-        cursor.execute(
-            """
-            INSERT INTO product (Name, Remaining, Price)
-            VALUES (%s, %s, %s)
-            """,
-            (data.Name, data.Remaining, data.Price)
-        )
-
-        conn.commit()
-
-        result = {
-            "insertId": cursor.lastrowid,
-            "affectedRows": cursor.rowcount
-        }
-
-        return {
-            "message": "เพิ่มข้อมูลสำเร็จ",
-            "result": result
-        }
-
-    except Exception as error:
-        if conn:
-            conn.rollback()
-
-        print(error)
-
-        raise HTTPException(
-            status_code=500,
-            detail="เพิ่มข้อมูลไม่สำเร็จ"
-        )
-
-    finally:
-        if cursor:
-            cursor.close()
-
-        if conn:
-            conn.close()
-
+app.include_router(product_router)
 
 
 #offilne
