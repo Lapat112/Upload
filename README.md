@@ -153,6 +153,27 @@ The service uses FastAPI's `HTTPException` to handle errors that occur during AP
 
 This service is designed to separate data management from API Gateway. It is responsible for adding, updating, and deleting data, as well as uploading candidate information and CV records. This allows each system to manage its own data independently and keeps the Backend structure organized and easier to develop and maintain.
 
+# Link Git
+
+### CareerHub
+[CareerHub](https://github.com/Lapat112/CareerHub)
+
+### WarehouseManager
+[WarehouseManager](https://github.com/Lapat112/WarehouseManager)
+
+### Load-balancer
+[Load-balancer](https://github.com/Lapat112/Load-balancer)
+
+### API-Gateway
+[API-Gateway](https://github.com/Lapat112/API-Gateway)
+
+### ShowData
+[ShowData](https://github.com/Lapat112/ShowData)
+
+### History
+[History](https://github.com/Lapat112/History)
+
+
 # Next Version
 
 <img width="1269" height="547" alt="image" src="https://github.com/user-attachments/assets/ba5dae30-9903-4736-acdf-b8b7e8bffad0" />
