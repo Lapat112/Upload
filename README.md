@@ -6,19 +6,6 @@ Upload Service is a Backend Service responsible for managing data through Upload
 
 <img width="1346" height="715" alt="image" src="https://github.com/user-attachments/assets/62a768bc-6075-40f6-b90f-4125aac97eef" />
 
-## Project Structure
-
-```text
-UploadCareerHub/
-├── .github/
-├── src/
-│   └── WarehouseManager/
-│       └── validation/
-│           └── Upload.py
-├── Rounting.py
-├── .gitattributes
-└── Testzone.py
-```
 
 ## System Overview
 
